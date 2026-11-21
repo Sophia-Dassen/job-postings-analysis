@@ -1,14 +1,13 @@
 *.csv
-extracted/
+extracted_custom/
 extracted_demo/
 
 # Ignore all source job posting files
-data/source/source_job_postings/*
-!data/source/source_job_postings/.gitkeep
+data/source/source_job_postings/
 
-# Ignore all annotated job posting files
-data/source/annotated_job_postings/*
-!data/source/annotated_job_postings/.gitkeep
+# Ignore custom annotated job posting files and keep template job posting
+data/source/annotated_job_postings_custom/*
+!data/source/annotated_job_postings_custom/Template_job_posting.dotx
 
 __pycache__/
 *.py[cod]

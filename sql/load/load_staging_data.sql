@@ -35,7 +35,7 @@ BEGIN TRY
 	);
 
 	BULK INSERT staging.job_posting_metadata_import_temp
-	FROM '$(PROJECT_ROOT)/data/extracted_demo/extracted_job_posting_metadata.csv'
+	FROM '$(OUTPUT_DIR)/extracted_job_posting_metadata.csv'
 	WITH (
 		FORMAT = 'CSV',
 		FIRSTROW = 2,
@@ -100,7 +100,7 @@ BEGIN TRY
 	);
 
 	BULK INSERT staging.standardized_raw_skills_import_temp
-	FROM '$(PROJECT_ROOT)/data/extracted_demo/raw_to_standardized_skills.csv'
+	FROM '$(OUTPUT_DIR)/raw_to_standardized_skills.csv'
 	WITH (
 		FORMAT = 'CSV',
 		FIRSTROW = 2,
@@ -165,7 +165,7 @@ BEGIN TRY
 
 
 	BULK INSERT staging.skill_taxonomy_import_temp
-	FROM '$(PROJECT_ROOT)/data/extracted_demo/skill_taxonomy.csv'
+	FROM '$(OUTPUT_DIR)/skill_taxonomy.csv'
 	WITH (
 		FORMAT = 'CSV',
 		FIRSTROW = 2,
@@ -232,7 +232,7 @@ BEGIN TRY
 	);
 
 	BULK INSERT staging.skill_classifications_import_temp
-	FROM '$(PROJECT_ROOT)/data/extracted_demo/skill_classifications.csv'
+	FROM '$(OUTPUT_DIR)/skill_classifications.csv'
 	WITH (
 		FORMAT = 'CSV',
 		FIRSTROW = 2,

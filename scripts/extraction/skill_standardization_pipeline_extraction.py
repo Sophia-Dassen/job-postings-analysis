@@ -32,14 +32,25 @@ Output
 - JSON file containing extraction run summary
 """
 
+from dataclasses import asdict, dataclass
 import json
+from pathlib import Path
 import sys
 import warnings
-from dataclasses import asdict, dataclass
 
-import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.utils import range_boundaries
+import pandas as pd
+
+# Add project root to Python module search path
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from config import (
+    OUTPUT_DIR,
+    SKILL_STANDARD_WORKBOOK_PATH
+)
 
 
 warnings.filterwarnings(
@@ -91,27 +102,25 @@ SKILL_CLASSIFICATION_FIELDS = [
 # CONFIGURATION
 # ==============================
 
-SKILL_STANDARD_WORKBOOK_PATH = "data/source/skill_standardization_pipeline.xlsx"
-
 EXPORT_TABLES = (
     {
         "sheet_name": "raw_to_prelim_mapping",
         "table_name": "RawSkillStandardization",
-        "output_path": "data/extracted_demo/raw_to_standardized_skills.csv",
+        "output_path": OUTPUT_DIR / "raw_to_standardized_skills.csv",
         "expected_fields": RAW_SKILL_STANDARDIZATION_FIELDS,
         "ignored_helper_fields": []
     },
     {
         "sheet_name": "skill_taxonomy",
         "table_name": "SkillTaxonomy",
-        "output_path": "data/extracted_demo/skill_taxonomy.csv",
+        "output_path": OUTPUT_DIR / "skill_taxonomy.csv",
         "expected_fields": SKILL_TAXONOMY_FIELDS,
         "ignored_helper_fields": ["cleaned_standardized_skill"]
     },
     {
         "sheet_name": "skill_classification_lookup",
         "table_name": "SkillClassifications",
-        "output_path": "data/extracted_demo/skill_classifications.csv",
+        "output_path": OUTPUT_DIR / "skill_classifications.csv",
         "expected_fields": SKILL_CLASSIFICATION_FIELDS,
         "ignored_helper_fields": []
     },
@@ -125,7 +134,7 @@ RAW_SKILLS_IMPORT_TABLE = {
 }
 
 # Extraction summary JSON
-SUMMARY_OUTPUT_PATH = "data/extracted_demo/skill_standardization_extraction_summary.json"
+SKILL_STANDARDIZATION_EXTRACT_SUMMARY = OUTPUT_DIR / "skill_standardization_extraction_summary.json"
 
 
 # ==============================
@@ -296,7 +305,7 @@ def main():
     )
 
     with open(
-        SUMMARY_OUTPUT_PATH,
+        SKILL_STANDARDIZATION_EXTRACT_SUMMARY,
         "w",
         encoding="utf-8",
     ) as file:

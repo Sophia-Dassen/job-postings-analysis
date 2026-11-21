@@ -26,29 +26,47 @@ Output
 - SQL Server demo database containing staging and core schemas
 """
 
+from datetime import datetime, timezone
 import json
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timezone
-from pathlib import Path
 
+from openpyxl import load_workbook
 import pandas as pd
 import pwinput
 import pyodbc
-from openpyxl import load_workbook
 
-from scripts.extraction.job_posting_extraction import SKILL_OUTPUT_PATH
+# Add project root to Python module search path
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from config import (
+    PIPELINE_RUN_MODE,
+    OUTPUT_DIR,
+    SKILL_STANDARD_WORKBOOK_PATH,
+    JOB_POSTING_EXTRACT_SCRIPT,
+    SKILL_STANDARDIZATION_EXTRACT_SCRIPT,
+    DATABASE
+)
+from scripts.extraction.job_posting_extraction import (
+    SKILL_OUTPUT_PATH,
+    JOB_POSTING_EXTRACT_SUMMARY
+)
 from scripts.extraction.skill_standardization_pipeline_extraction import (
     RAW_SKILLS_IMPORT_TABLE,
-    SKILL_STANDARD_WORKBOOK_PATH,
+    SKILL_STANDARDIZATION_EXTRACT_SUMMARY,
     extract_excel_table,
     validate_table_fields,
 )
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# ==============================
+# CONFIGURATION
+# ==============================
 
 SQL_DIR = PROJECT_ROOT / "sql"
 
@@ -68,35 +86,10 @@ SQL_ODBC_DRIVER = os.getenv(
     "ODBC Driver 17 for SQL Server",
 ).strip() or "ODBC Driver 17 for SQL Server"
 
-JOB_POSTING_EXTRACTION_SCRIPT = (
-    PROJECT_ROOT
-    / "scripts"
-    / "extraction"
-    / "job_posting_extraction.py"
-)
 
-JOB_POSTING_EXTRACTION_SUMMARY = (
-    PROJECT_ROOT
-    / "data"
-    / "extracted_demo"
-    / "job_posting_extraction_summary.json"
-)
-
-SKILL_STANDARD_WB_EXTRACTION_SCRIPT = (
-    PROJECT_ROOT
-    / "scripts"
-    / "extraction"
-    / "skill_standardization_pipeline_extraction.py"
-)
-
-SKILL_STANDARD_WB_EXTRACTION_SUMMARY = (
-    PROJECT_ROOT
-    / "data"
-    / "extracted_demo"
-    / "skill_standardization_extraction_summary.json"
-)
-
-
+# ==============================
+# FUNCTIONS
+# ==============================
 
 def print_step(message: str) -> None:
     print(f"\n=== {message} ===\n")
@@ -115,7 +108,7 @@ def check_sqlcmd() -> None:
 def run_job_posting_extraction() -> None:
 
     subprocess.run(
-        [sys.executable, str(JOB_POSTING_EXTRACTION_SCRIPT)],
+        [sys.executable, str(JOB_POSTING_EXTRACT_SCRIPT)],
         check=True,
         cwd=PROJECT_ROOT,
     )
@@ -182,7 +175,7 @@ def is_workbook_up_to_date() -> bool:
 def run_workbook_extraction() -> None:
 
     subprocess.run(
-        [sys.executable, str(SKILL_STANDARD_WB_EXTRACTION_SCRIPT)],
+        [sys.executable, str(SKILL_STANDARDIZATION_EXTRACT_SCRIPT)],
         check=True,
         cwd=PROJECT_ROOT,
     )
@@ -263,16 +256,19 @@ def setup_or_refresh_database(
     script = None
 
     if action == "setup":
-        script = "setup_demo_database.sql"
+        script = "setup_database.sql"
     elif action == "refresh":
-        script = "refresh_demo_database.sql"
+        script = "refresh_database.sql"
     else:
         raise ValueError(
             f"Incorrect action: {action}; must be either 'setup' or 'refresh'"
         )
 
     env = os.environ.copy()
-    env["PROJECT_ROOT"] = PROJECT_ROOT.as_posix()
+
+    env["OUTPUT_DIR"] = str((PROJECT_ROOT / OUTPUT_DIR).resolve())
+
+    env["DATABASE"] = DATABASE
 
     command = [
         "sqlcmd",
@@ -314,9 +310,10 @@ def get_connection_string(
     password: str | None = None,
 ) -> str:
 
-    if database not in ["master", "JobPostingsAnalysis_Demo"]:
+    if database not in ["master", "JobPostingsAnalysis", "JobPostingsAnalysis_Demo"]:
         raise ValueError(
-            f"Unknown database: {database}; database must be either 'master' or 'JobPostingsAnalysis_Demo'"
+            (f"Unknown database: {database}; database must be either 'master', "
+             f"'JobPostingsAnalysis' or 'JobPostingsAnalysis_Demo'")
         )
 
     connection_string = (
@@ -354,20 +351,22 @@ def fetch_scalar(cursor, query) -> int:
 
 def main() -> None:
     print("========================================")
-    print("Job Postings Analysis Demo Pipeline")
+    print("Job Postings Analysis Pipeline")
     print("========================================")
 
     check_sqlcmd()
+
+    run_mode = PIPELINE_RUN_MODE.strip().lower()
 
     # ==============================
     # RUN JOB POSTING EXTRACTION
     # ==============================
 
-    print_step("[1/4] Extracting synthetic job posting dataset...")
+    print_step(f"[1/4] Extracting {run_mode} job posting dataset...")
     run_job_posting_extraction()
 
     with open(
-        JOB_POSTING_EXTRACTION_SUMMARY,
+        JOB_POSTING_EXTRACT_SUMMARY,
         encoding="utf-8",
     ) as file:
         jp_extraction_summary = json.load(file)
@@ -423,11 +422,11 @@ def main() -> None:
     # RUN SKILL STANDARDIZATION WORKBOOK EXTRACTION
     # =================================================
 
-    print_step("[3/4] Extracting skill standardization pipeline workbook tables...")
+    print_step("[3/4] Extracting skill standardization workbook tables...")
     run_workbook_extraction()
 
     with open(
-        SKILL_STANDARD_WB_EXTRACTION_SUMMARY,
+        SKILL_STANDARDIZATION_EXTRACT_SUMMARY,
         encoding="utf-8",
     ) as file:
         standard_skills_extraction_summary = json.load(file)
@@ -451,21 +450,21 @@ def main() -> None:
 
     try:
         cursor = connection.cursor()
-        query = "IF DB_ID('JobPostingsAnalysis_Demo') IS NULL SELECT 0 ELSE SELECT 1;"
+        query = f"IF DB_ID('{DATABASE}') IS NULL SELECT 0 ELSE SELECT 1;"
 
         cursor.execute(query)
         row = cursor.fetchone()
 
         if row is None:
-            raise RuntimeError("Failed to retrieve database information.")
+            raise RuntimeError(f"Failed to retrieve {run_mode} database information.")
 
         if row[0] == 0:
             action = "setup"
-            print_step("[4/4] Creating and loading demo database...")
+            print_step(f"[4/4] Creating and loading {run_mode} database...")
 
         elif row[0] == 1:
             action = "refresh"
-            print_step("[4/4] Refreshing demo database...")
+            print_step(f"[4/4] Refreshing {run_mode} database...")
 
         else:
             raise ValueError(
@@ -475,10 +474,13 @@ def main() -> None:
     finally:
         connection.close()
 
+    # Confirm run mode and database, then execute database setup/refresh
+    print(f"Pipeline run mode: {PIPELINE_RUN_MODE}")
+    print(f"Target database: {DATABASE}")
+
     setup_or_refresh_database(action, username, password)
 
-
-    connection_string = get_connection_string("JobPostingsAnalysis_Demo", username, password)
+    connection_string = get_connection_string(DATABASE, username, password)
     
     connection = pyodbc.connect(connection_string)
     
@@ -525,7 +527,7 @@ def main() -> None:
 
     print(f"\n{50 * '-'}")
     
-    print("\n[OK] Demo pipeline completed successfully.")
+    print("\n[OK] Pipeline run completed successfully.")
 
     print(f"\n{50 * '='}")
     print("PIPELINE SUMMARY")

@@ -1,6 +1,6 @@
 SET NOCOUNT ON;
 
-USE JobPostingsAnalysis_Demo;
+USE $(DATABASE);
 GO
 
 :r load/load_staging_data.sql

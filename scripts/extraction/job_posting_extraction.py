@@ -25,30 +25,37 @@ Notes:
 """
 
 import csv
-import json
-import os
-import sys
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
-from typing import Optional
+import json
+import os
+from pathlib import Path
+import sys
 
 from docx import Document
 from docx.enum.text import WD_COLOR
+
+# Add project root to Python module search path
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from config import (
+    INPUT_JP_DIR,       # Directory containing annotated job postings (demo or custom)
+    OUTPUT_DIR          # Directory containing extracted CSV and JSON files
+)
 
 
 # ==============================
 # CONFIGURATION
 # ==============================
 
-# Path to the directory containing all annotated job postings
-DIR_PATH = "data/source_demo/annotated_job_postings_demo"
-
 # Output CSV files
-JP_OUTPUT_PATH = "data/extracted_demo/extracted_job_posting_metadata.csv"
-SKILL_OUTPUT_PATH = "data/extracted_demo/extracted_skills.csv"
+JP_OUTPUT_PATH = OUTPUT_DIR / "extracted_job_posting_metadata.csv"
+SKILL_OUTPUT_PATH = OUTPUT_DIR / "extracted_skills.csv"
 
 # Extraction summary JSON
-SUMMARY_OUTPUT_PATH = "data/extracted_demo/job_posting_extraction_summary.json"
+JOB_POSTING_EXTRACT_SUMMARY = OUTPUT_DIR / "job_posting_extraction_summary.json"
 
 
 # ==============================
@@ -134,7 +141,7 @@ def extract_metadata(doc, filename):
         dict: Dictionary of output field (key) and extracted metadata (value) pairs
     """
     
-    metadata: dict[str, Optional[str]] = {field: None for field in JP_OUTPUT_FIELDS}
+    metadata: dict[str, str | None] = {field: None for field in JP_OUTPUT_FIELDS}
 
     for paragraph in doc.paragraphs:
         text = paragraph.text.strip()
@@ -340,7 +347,7 @@ def main():
 
     # Process only Word documents in directory
     job_posting_files = [
-        filename for filename in os.listdir(DIR_PATH)
+        filename for filename in os.listdir(INPUT_JP_DIR)
         if filename.lower().endswith(".docx")
     ]
 
@@ -352,7 +359,7 @@ def main():
     for filename in job_posting_files:
         
         # --- OPEN DOCUMENT ---
-        doc_path = os.path.join(DIR_PATH, filename)
+        doc_path = os.path.join(INPUT_JP_DIR, filename)
         doc = Document(doc_path)
         print(f'Processing file: {filename}')
 
@@ -380,8 +387,8 @@ def main():
 
 
     # --- WRITE EXTRACTED ROWS TO CSV FILES ---
-    write_csv(JP_OUTPUT_PATH, all_jp_metadata_rows, JP_OUTPUT_FIELDS)
-    write_csv(SKILL_OUTPUT_PATH, all_skill_rows, SKILL_OUTPUT_FIELDS)
+    write_csv(str(JP_OUTPUT_PATH), all_jp_metadata_rows, JP_OUTPUT_FIELDS)
+    write_csv(str(SKILL_OUTPUT_PATH), all_skill_rows, SKILL_OUTPUT_FIELDS)
 
 
     # --- FINAL EXTRACTION SUMMARY LOGGING ---
@@ -399,7 +406,7 @@ def main():
     )
 
     with open(
-        SUMMARY_OUTPUT_PATH,
+        JOB_POSTING_EXTRACT_SUMMARY,
         "w",
         encoding="utf-8",
     ) as file:

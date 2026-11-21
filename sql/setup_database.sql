@@ -1,9 +1,9 @@
 SET NOCOUNT ON;
 
-CREATE DATABASE JobPostingsAnalysis_Demo;
+CREATE DATABASE $(DATABASE);
 GO
 
-USE JobPostingsAnalysis_Demo;
+USE $(DATABASE);
 GO
 
 :r schema/create_schemas.sql
