@@ -51,8 +51,8 @@ from config import (
 # ==============================
 
 # Output CSV files
-JP_OUTPUT_PATH = OUTPUT_DIR / "extracted_job_posting_metadata.csv"
-SKILL_OUTPUT_PATH = OUTPUT_DIR / "extracted_skills.csv"
+JP_OUTPUT_PATH = OUTPUT_DIR / "job_posting_metadata.csv"
+SKILL_OUTPUT_PATH = OUTPUT_DIR / "skill_mentions.csv"
 
 # Extraction summary JSON
 JOB_POSTING_EXTRACT_SUMMARY = OUTPUT_DIR / "job_posting_extraction_summary.json"

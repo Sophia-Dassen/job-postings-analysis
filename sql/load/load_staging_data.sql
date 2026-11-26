@@ -35,7 +35,7 @@ BEGIN TRY
 	);
 
 	BULK INSERT staging.job_posting_metadata_import_temp
-	FROM '$(OUTPUT_DIR)/extracted_job_posting_metadata.csv'
+	FROM '$(OUTPUT_DIR)/job_posting_metadata.csv'
 	WITH (
 		FORMAT = 'CSV',
 		FIRSTROW = 2,
