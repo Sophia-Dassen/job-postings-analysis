@@ -56,7 +56,7 @@ from scripts.extraction.job_posting_extraction import (
     SKILL_OUTPUT_PATH,
     JOB_POSTING_EXTRACT_SUMMARY
 )
-from scripts.extraction.skill_standardization_pipeline_extraction import (
+from scripts.extraction.skill_standardization_system_extraction import (
     RAW_SKILLS_IMPORT_TABLE,
     SKILL_STANDARDIZATION_EXTRACT_SUMMARY,
     extract_excel_table,

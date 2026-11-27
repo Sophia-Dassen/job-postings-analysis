@@ -17,7 +17,7 @@ if PIPELINE_RUN_MODE == "custom":
     )
     OUTPUT_DIR = Path("data/extracted_custom")
     SKILL_STANDARD_WORKBOOK_PATH = Path(
-        "data/source/skill_standardization_pipeline_custom.xlsx"
+        "data/source/skill_standardization_system_custom.xlsx"
     )
     DATABASE = "JobPostingsAnalysis"
 
@@ -27,7 +27,7 @@ else:
     )
     OUTPUT_DIR = Path("data/extracted_demo")
     SKILL_STANDARD_WORKBOOK_PATH = Path(
-        "data/source/skill_standardization_pipeline_demo.xlsx"
+        "data/source/skill_standardization_system_demo.xlsx"
     )
     DATABASE = "JobPostingsAnalysis_Demo"
 
@@ -37,5 +37,5 @@ JOB_POSTING_EXTRACT_SCRIPT = Path(
 )
 
 SKILL_STANDARDIZATION_EXTRACT_SCRIPT = Path(
-    "scripts/extraction/skill_standardization_pipeline_extraction.py"
+    "scripts/extraction/skill_standardization_system_extraction.py"
 )
