@@ -1,16 +1,18 @@
 # Job Posting ETL Pipeline
-![Pipeline diagram](assets/job-posting-ETL-pipeline-diagram.png)
+
+<p align="center">
+   <img src="assets/job_posting_ETL_pipeline_diagram.webp" alt="Pipeline diagram" width="560">
+</p>
 
 Analyzing skill demand across job postings requires a process for extracting skill mentions, standardizing them into analysis-ready forms, and storing the results to enable analysis across companies, locations, and skill categories.  
 
 This `job-postings-analysis` project implements an **ETL pipeline** that:
-1. *Extracts* highlighted skill phrases and job posting metadata (company, job title, location, etc.) from Word documents using **Python**.
-2. *Transforms* raw skill mentions into standardized, taxonomy-aligned skills, classified by skill type, category, and subcategory, using an **Excel**-based standardization system. The workbook's named tables are subsequently extracted using Python.
-3. *Loads* the data into an **SQL Server** database organized into two schemas: 
+1. **Extracts** highlighted skill phrases and job posting metadata (company, job title, location, etc.) from Word documents using **Python**.
+2. **Transforms** raw skill mentions into standardized, taxonomy-aligned skills, classified by skill type, category, and subcategory, using an **Excel**-based standardization system. The workbook's named tables are subsequently extracted using Python.
+3. **Loads** the data into an **SQL Server** database organized into two schemas:
    - `staging` preserves data from each load, enabling historical traceability and data-quality investigation; 
-   - `core` stores the latest validated and standardized data in a normalized relational model with enforced relationships and constraints.  
-  
-  
+   - `core` stores the latest validated and standardized data in a normalized relational model with enforced relationships and constraints.
+
 The repository includes a synthetic job posting dataset that is used in the default `demo` run mode. Users can also supply their own job posting dataset, complete the necessary skill standardization, and switch to `custom` mode by configuring the `PIPELINE_RUN_MODE` environment variable. Both modes are executed by a single orchestrator, `run_pipeline.py`, using mode-specific configuration, input data, and database targets.
 
 
@@ -195,9 +197,9 @@ Both run modes use the same pipeline scripts, with mode-dependent configuration,
 ```bash
 python -m scripts.setup.run_pipeline
 ```
-  
-
-![Pipeline run modes](assets/pipeline_run_modes.png)
+<p align="center">
+   <img src="assets/pipeline_run_modes.png" alt="Pipeline run modes" width="540">
+</p>
 
 ### Manual intervention (if needed)
 The pipeline has a single step that may require manual intervention, which is refreshing the Excel skill standardization workbook if it is not up-to-date. 
@@ -206,7 +208,9 @@ The workbook imports the extracted `skill_mentions.csv` and implements a system 
   
 If the source dataset is modified — new job postings are added or existing ones are modified — the workbook might contain an outdated `skill_mentions.csv`. In this case, the pipeline detects the discrepancy, pauses execution and prompts the user to refresh the relevant skill standardization workbook (demo or custom). Pipeline execution resumes once the workbook is up-to-date and passes freshness validation.
 
-![Manual workbook refresh](assets/manual_workbook_refresh.png)
+<p align="center">
+   <img src="assets/manual_workbook_refresh.png" alt="Manual workbook refresh" width=540>
+</p>
 
 ### Pipeline output
 A successful run generates CSV files for the job posting metadata and skill mentions extracted from the job posting dataset, as well as for the standardized skill mappings, taxonomy, and classifications extracted from the skill standardization workbook. The output files are written to `data/extracted_demo/` or `data/extracted_custom/`, depending on the current run mode.  
@@ -218,4 +222,6 @@ The following example traces a single, concrete skill mention flowing through th
 
 The extracted datasets are first loaded into the SQL Server database’s `staging` schema, then validated and transformed into six relational tables in `core`. The resulting model provides a validated, consistent foundation for querying skill demand across job postings, companies, and skill classifications.
 
-![Example pipeline walkthrough](assets/full_ETL_pipeline_example.png)
+<p align="center">
+   <img src="assets/full_ETL_pipeline_example.webp" alt="Example pipeline walkthrough" width=580>
+</p>
